@@ -18,6 +18,9 @@ public struct ScoreEntry: Codable, Hashable, Sendable {
     /// A typed-in score. When present it wins over the cards.
     public var manualPoints: Int?
 
+    /// The largest typed score either way, to keep totals sane if someone leans on the keyboard.
+    public static let typedPointsLimit = 999
+
     public init(playerID: UUID, cards: [Card] = [], isBusted: Bool = false, manualPoints: Int? = nil) {
         self.playerID = playerID
         self.cards = cards

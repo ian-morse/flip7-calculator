@@ -4,6 +4,7 @@ import SwiftUI
 /// Score one player for one round: scan, pick cards, type a number or mark a bust, then check and save.
 struct ScoreEntryView: View {
     @Environment(GameStore.self) private var store
+    @Environment(ShareGuest.self) private var guest
     @Environment(\.dismiss) private var dismiss
     let gameID: UUID
 
@@ -14,6 +15,9 @@ struct ScoreEntryView: View {
     @State private var isTyping = false
     @State private var typedScore = ""
     @State private var cardToFix: ScoreDraft.DraftCard?
+    /// On a guest's phone: waiting for the owner's phone to accept the score.
+    @State private var isSending = false
+    @State private var sendProblem: String?
 
     @ScaledMetric private var minimumTileWidth: CGFloat = 68
 
@@ -46,9 +50,14 @@ struct ScoreEntryView: View {
             if game.rounds[target.round].entry(for: player.id) != nil {
                 ToolbarItem(placement: .destructiveAction) {
                     Button("Clear Score") {
-                        store.update(gameID) { $0.clearEntry(for: player.id, round: target.round) }
-                        dismiss()
+                        if isGuestGame {
+                            send { try await guest.clearEntry(round: target.round) }
+                        } else {
+                            store.update(gameID) { $0.clearEntry(for: player.id, round: target.round) }
+                            dismiss()
+                        }
                     }
+                    .disabled(isSending)
                 }
             }
         }
@@ -68,12 +77,19 @@ struct ScoreEntryView: View {
                 draft.replace(fixing.id, with: $0)
             }
         }
+        .alert("Score not saved", isPresented: Binding(
+            get: { sendProblem != nil }, set: { if !$0 { sendProblem = nil } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(sendProblem ?? "")
+        }
         .alert("Type the score", isPresented: $isTyping) {
             TextField("Score", text: $typedScore).keyboardType(.numbersAndPunctuation)
             Button("OK") {
                 let cleaned = typedScore.trimmingCharacters(in: .whitespaces)
                 // Keep totals sane if someone leans on the keyboard.
-                if let points = Int(cleaned), abs(points) <= 999 {
+                if let points = Int(cleaned), abs(points) <= ScoreEntry.typedPointsLimit {
                     draft.manualPoints = points
                     draft.isBusted = false
                 }
@@ -220,10 +236,21 @@ struct ScoreEntryView: View {
     // MARK: Saving
 
     @ViewBuilder private func saveBar(_ game: Game, _ player: Player) -> some View {
-        let next = game.unscoredPlayers(round: target.round).first { $0.id != player.id }
+        // A guest scores only themselves, so there is no next player.
+        let next = isGuestGame ? nil : game.unscoredPlayers(round: target.round).first { $0.id != player.id }
         ButtonRow {
-            Button { save(then: nil) } label: { Text("Save").bigButtonLabel() }
-                .buttonStyle(.borderedProminent)
+            Button { save(then: nil) } label: {
+                if isSending {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text("Sending…")
+                    }
+                    .bigButtonLabel()
+                } else {
+                    Text("Save").bigButtonLabel()
+                }
+            }
+            .buttonStyle(.borderedProminent)
             if let next {
                 Button { save(then: next) } label: {
                     Text("Save, Next: \(next.name)").font(.headline).lineLimit(1).frame(maxWidth: .infinity, minHeight: 40)
@@ -231,7 +258,7 @@ struct ScoreEntryView: View {
                 .buttonStyle(.bordered)
             }
         }
-        .disabled(draft.isEmpty)
+        .disabled(draft.isEmpty || isSending)
         .padding()
         .background(.bar)
     }
@@ -245,7 +272,31 @@ struct ScoreEntryView: View {
         }
     }
 
+    /// A copy of a game shared by another phone. Scores go to that phone, which saves them and sends them back.
+    private var isGuestGame: Bool { store.guestRecords[gameID] != nil }
+
+    private func send(_ request: @escaping () async throws -> Void) {
+        isSending = true
+        Task {
+            defer { isSending = false }
+            do {
+                try await request()
+                dismiss()
+            } catch let rejection as ShareRejection {
+                sendProblem = rejection.explanation(owner: store.guestRecords[gameID]?.ownerName ?? "the owner")
+            } catch {
+                sendProblem = "Lost touch with the phone sharing the game. Your cards are still here: try again in a moment."
+            }
+        }
+    }
+
     private func save(then next: Player?) {
+        if isGuestGame {
+            let entry = draft.entry(for: target.playerID)
+            let round = target.round
+            send { try await guest.setEntry(entry, round: round) }
+            return
+        }
         store.update(gameID) { $0.setEntry(draft.entry(for: target.playerID), round: target.round) }
         if let next {
             target = ScoreTarget(playerID: next.id, round: target.round)

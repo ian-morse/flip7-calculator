@@ -4,6 +4,10 @@ import SwiftUI
 /// Players across the top, rounds down the side. Names and round numbers stay put while the scores scroll.
 struct ScoreGrid: View {
     let game: Game
+    /// Which cells can be opened. On a guest's phone, only their own cell in the current round.
+    var canSelect: (_ playerID: UUID, _ round: Int) -> Bool = { _, _ in true }
+    /// Tells VoiceOver users why a cell can't be opened.
+    var lockedHint: (_ playerID: UUID, _ round: Int) -> String = { _, _ in "" }
     let onSelect: (_ playerID: UUID, _ round: Int) -> Void
 
     @State private var horizontalOffset: CGFloat = 0
@@ -85,12 +89,17 @@ struct ScoreGrid: View {
             ForEach(game.rounds.indices, id: \.self) { round in
                 HStack(spacing: 0) {
                     ForEach(game.players) { player in
-                        Button { onSelect(player.id, round) } label: {
-                            ScoreCell(game: game, player: player, round: round)
+                        if canSelect(player.id, round) {
+                            Button { onSelect(player.id, round) } label: {
+                                ScoreCell(game: game, player: player, round: round, isSelectable: true, hint: "Opens the score")
+                                    .frame(width: columnWidth, height: rowHeight)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            ScoreCell(game: game, player: player, round: round, isSelectable: false, hint: lockedHint(player.id, round))
                                 .frame(width: columnWidth, height: rowHeight)
-                                .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .background(rowColor(round))
@@ -107,6 +116,8 @@ private struct ScoreCell: View {
     let game: Game
     let player: Player
     let round: Int
+    let isSelectable: Bool
+    let hint: String
 
     var body: some View {
         let entry = game.rounds[round].entry(for: player.id)
@@ -120,17 +131,21 @@ private struct ScoreCell: View {
                 Text(isBust(entry) ? "Bust" : points.formatted(.number.sign(strategy: .always())))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-            } else {
+            } else if isSelectable {
                 Image(systemName: "plus.circle")
                     .font(.title2)
                     .foregroundStyle(.tint)
+            } else {
+                Text("–")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken(entry, total: total))
-        .accessibilityHint("Opens the score")
+        .accessibilityHint(hint)
     }
 
     private func isBust(_ entry: ScoreEntry) -> Bool { entry.isBusted && entry.manualPoints == nil }

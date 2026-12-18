@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(GameStore.self) private var store
     @State private var path: [UUID] = []
     @State private var isStartingGame = false
+    @State private var isJoiningGame = false
     @State private var isCleaningUp = false
 
     private static let oldGameDays = 30
@@ -20,13 +21,17 @@ struct HomeView: View {
                 if store.games.isEmpty {
                     ContentUnavailableView(
                         "No games yet", systemImage: "rectangle.stack",
-                        description: Text("Tap New Game, add your players, and start scoring.")
+                        description: Text("Tap New Game, add your players, and start scoring. Or tap Join Game to score in a friend's game.")
                     )
                 }
             }
             .navigationTitle("Card Tally")
             .navigationDestination(for: UUID.self) { id in
-                ScoreboardView(gameID: id, onPlayAgain: { path = [$0] })
+                if store.guestRecords[id] != nil {
+                    GuestScoreboardView(gameID: id, onOpen: { path = [$0] })
+                } else {
+                    ScoreboardView(gameID: id, onPlayAgain: { path = [$0] })
+                }
             }
             .toolbar {
                 if !store.pastGames.isEmpty {
@@ -39,13 +44,22 @@ struct HomeView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                Button { isStartingGame = true } label: {
-                    Label("New Game", systemImage: "plus").bigButtonLabel()
+                ButtonRow {
+                    Button { isStartingGame = true } label: {
+                        Label("New Game", systemImage: "plus").bigButtonLabel()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button { isJoiningGame = true } label: {
+                        Label("Join Game", systemImage: "person.2.wave.2").bigButtonLabel()
+                    }
+                    .buttonStyle(.bordered)
                 }
-                .buttonStyle(.borderedProminent)
                 .padding()
                 .background(.bar)
             }
+        }
+        .sheet(isPresented: $isJoiningGame) {
+            JoinGameView { path = [$0] }
         }
         .sheet(isPresented: $isStartingGame) {
             NewGameView { game in
@@ -66,7 +80,7 @@ struct HomeView: View {
         if !games.isEmpty {
             Section(title) {
                 ForEach(games) { game in
-                    NavigationLink(value: game.id) { GameRow(game: game) }
+                    NavigationLink(value: game.id) { GameRow(game: game, record: store.guestRecords[game.id]) }
                 }
                 .onDelete { offsets in store.delete(offsets.map { games[$0].id }) }
             }
@@ -89,11 +103,18 @@ struct HomeView: View {
 
 private struct GameRow: View {
     let game: Game
+    /// Set for a game joined from another phone.
+    let record: GuestRecord?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(game.players.map(\.name).formatted(.list(type: .and)))
                 .font(.headline)
+            if let record {
+                Label(record.gameName, systemImage: "person.2.wave.2")
+                    .font(.subheadline)
+                    .foregroundStyle(.tint)
+            }
             Text(status)
                 .font(.subheadline)
             Text("\(game.deck.title) · \(game.updatedAt.formatted(date: .abbreviated, time: .shortened))")
@@ -107,6 +128,7 @@ private struct GameRow: View {
         if case .won(let id) = game.outcome, let winner = game.players.first(where: { $0.id == id }) {
             return "\(winner.name) won with \(game.total(for: id))"
         }
+        if let record, record.status != .active, !game.isOver { return "Your copy, up to round \(game.rounds.count)" }
         return game.isEndedEarly ? "Ended early, round \(game.rounds.count)" : "Round \(game.rounds.count)"
     }
 }

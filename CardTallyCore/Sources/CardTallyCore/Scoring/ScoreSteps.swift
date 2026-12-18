@@ -36,7 +36,7 @@ extension ScoreBreakdown {
             }
         }
         if score.isFlip7 {
-            steps.append("Flip 7 bonus: \(score.total - score.flip7Bonus) + \(score.flip7Bonus) = \(score.total)")
+            steps.append("Seven card bonus: \(score.total - score.flip7Bonus) + \(score.flip7Bonus) = \(score.total)")
         }
         return steps
     }

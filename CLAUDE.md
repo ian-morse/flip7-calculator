@@ -7,7 +7,8 @@ It is for families, including young children and players with learning disabilit
 
 - Phase 1, scoring and card recognition (`CardTallyCore`): built, awaiting a check against the owner's own photos.
 - Phase 2, the one-phone app (`CardTally.xcodeproj`, SwiftUI, iOS 18+): built, tested in the simulator; the live camera still needs testing on a real iPhone.
-- Phase 3, joining a game from other phones with a key (Network framework, no server): not started.
+- Phase 3, joining a game from other phones with a key (Network framework, no server): in progress, see
+  `docs/phase-3-sharing.md`. Sharing and joining are built but untested on real iPhones.
 
 ## Commands
 
@@ -25,14 +26,27 @@ UI tests (`CardTallyUITests`) play whole games. Run them in Xcode or with
 iOS platform component. `testScanPhoto` is skipped unless the test runner has `CARDTALLY_TEST_PHOTO`, the path to a photo
 of 1, 5, 8, 4, 10 and x2 from the original deck. Debug builds also read `CARDTALLY_TEST_STORE` to use an empty game folder.
 
+`SharingTests` runs the app as the owner and plays a guest's phone from the test runner, which links `CardTallyCore`.
+`GuestTests` does the reverse. There, never use `waitForExistence`: it blocks the main queue, where the test's
+`ShareServer` runs. The core sharing tests connect owners and guests over loopback. The one Bonjour test runs only with `CARDTALLY_TEST_BONJOUR=1`
+set, since it depends on the Mac's network.
+
 ## App structure
 
 - `Services/GameStore.swift`: every game, one JSON file each. Views read by ID and change games only through `update`,
-  which is where Phase 3 networking should hook in.
+  which reports each change through `onChange`. Changes from other phones come in through `apply`, which doesn't
+  report them, so they aren't sent straight back. Sharing state is kept in a `Sharing/` folder beside the games.
+- `Services/Sharing/ShareHost.swift`: shares one game at a time through `CardTallyCore`'s `ShareServer`. It pauses when
+  the app goes to the background and resumes when it comes back. `Features/Share`: the Share Game sheet.
+- `Services/Sharing/ShareGuest.swift`: joins one game at a time from another phone, and reconnects when the connection
+  drops. A guest's copy is a normal saved game with a `GuestRecord`. It is shown by `GuestScoreboardView`, and changes
+  only through `GameStore.receive`, never `update`.
+- `CardTally-Info.plist` holds only `NSBonjourServices`. Everything else in Info.plist comes from build settings.
 - `Features/Scoreboard`: the grid, round flow and results. `Features/CardEntry`: scoring one player for one round.
   `Features/Scan`: camera and photo library, returning a `CardRecognizer.Result`.
 - New files in `CardTally/` join the Xcode target automatically (synchronized folders).
 - Keep large text sizes and VoiceOver working: every score cell speaks the player, round, points and total.
+  Navigation bar buttons ignore `accessibilityLabel` on a plain `Label`. Use a custom view, as the sharing button does.
 
 ## Scoring rules
 

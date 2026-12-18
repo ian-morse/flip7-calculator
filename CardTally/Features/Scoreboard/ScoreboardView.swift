@@ -13,6 +13,7 @@ struct ScoreTarget: Identifiable, Hashable {
 
 struct ScoreboardView: View {
     @Environment(GameStore.self) private var store
+    @Environment(ShareHost.self) private var host
     @Environment(\.dismiss) private var dismiss
     let gameID: UUID
     let onPlayAgain: (UUID) -> Void
@@ -23,6 +24,7 @@ struct ScoreboardView: View {
     @State private var isConfirmingEnd = false
     @State private var isWarningUnscored = false
     @State private var isShowingTie = false
+    @State private var isSharing = false
 
     var body: some View {
         if let game = store.game(gameID) {
@@ -36,7 +38,12 @@ struct ScoreboardView: View {
         ScoreGrid(game: game) { target = ScoreTarget(playerID: $0, round: $1) }
             .navigationTitle(game.isOver ? "Final Scores" : "Round \(game.rounds.count)")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { menu(game) }
+            .toolbar {
+                if host.isSharing(gameID) {
+                    ToolbarItem(placement: .topBarTrailing) { sharingButton }
+                }
+                ToolbarItem(placement: .topBarTrailing) { menu(game) }
+            }
             .safeAreaInset(edge: .bottom) { bottomBar(game) }
             .sheet(item: $target) { ScoreEntryView(gameID: gameID, target: $0) }
             .sheet(isPresented: $isShowingResults) {
@@ -46,6 +53,8 @@ struct ScoreboardView: View {
                 }
             }
             .sheet(isPresented: $isEditingPlayers) { EditPlayersView(game: game) }
+            .sheet(isPresented: $isSharing) { ShareGameView(gameID: gameID) }
+            .keepsScreenAwake(host.isSharing(gameID))
             .alert("Still waiting for \(unscoredNames(game))", isPresented: $isWarningUnscored) {
                 Button("Add Scores") { scoreNext(game) }
                 Button("Cancel", role: .cancel) {}
@@ -72,12 +81,29 @@ struct ScoreboardView: View {
     private func menu(_ game: Game) -> some View {
         Menu("More", systemImage: "ellipsis.circle") {
             Button("Edit Players", systemImage: "person.2") { isEditingPlayers = true }
+            Button(host.isSharing(gameID) ? "Sharing" : "Share Game", systemImage: "person.2.wave.2") { isSharing = true }
             Button("New Game, Same Players", systemImage: "arrow.counterclockwise") { playAgain(game) }
             if game.isEndedEarly {
                 Button("Resume Game", systemImage: "play") { store.update(gameID) { $0.isEndedEarly = false } }
             } else if !game.isOver {
                 Button("End Game", systemImage: "flag.checkered") { isConfirmingEnd = true }
             }
+        }
+    }
+
+    /// Shows how many phones are connected, and opens the code and the list of phones.
+    private var sharingButton: some View {
+        let count = host.server?.guests.count ?? 0
+        // A custom view, because the navigation bar reads a plain Label's text and ignores its accessibility label.
+        return Button { isSharing = true } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "person.2.wave.2")
+                Text("\(count)")
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Sharing, \(count) \(count == 1 ? "phone" : "phones") connected")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("sharing-status")
         }
     }
 
@@ -132,6 +158,7 @@ struct ScoreboardView: View {
         let players = game.players.map { Player(name: $0.name) }
         let new = Game(deck: game.deck, players: players)
         store.add(new)
+        host.moveSharing(from: game.id, to: new.id)
         onPlayAgain(new.id)
     }
 }

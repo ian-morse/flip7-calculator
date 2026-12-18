@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		CA7D00000000000000000001 /* CardTallyCore in Frameworks */ = {isa = PBXBuildFile; productRef = CA7D00000000000000000002 /* CardTallyCore */; };
+		CA7D00000000000000000020 /* CardTallyCore in Frameworks */ = {isa = PBXBuildFile; productRef = CA7D00000000000000000021 /* CardTallyCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -51,6 +52,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CA7D00000000000000000020 /* CardTallyCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +120,9 @@
 				CA7D00000000000000000006 /* CardTallyUITests */,
 			);
 			name = CardTallyUITests;
+			packageProductDependencies = (
+				CA7D00000000000000000021 /* CardTallyCore */,
+			);
 			productName = CardTallyUITests;
 			productReference = CA7D00000000000000000004 /* CardTallyUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -211,7 +216,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = 286JTW7224;
+				DEVELOPMENT_TEAM = 6ASHR6HQYH;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -237,7 +242,7 @@
 				CLANG_ENABLE_OBJC_ARC = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = 286JTW7224;
+				DEVELOPMENT_TEAM = 6ASHR6HQYH;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
@@ -260,12 +265,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2GD296NPYC;
+				DEVELOPMENT_TEAM = 6ASHR6HQYH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Card Tally";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_FILE = "CardTally-Info.plist";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Card Tally uses the camera to read your cards and add up the score. Photos never leave your phone.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Card Tally finds games at your table so friends can score on their own phones. Scores stay in the room.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -274,7 +281,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.threehippies.cardtally;
+				PRODUCT_BUNDLE_IDENTIFIER = com.threehippies.cardtally.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Debug;
@@ -286,12 +293,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2GD296NPYC;
+				DEVELOPMENT_TEAM = 6ASHR6HQYH;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Card Tally";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_FILE = "CardTally-Info.plist";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Card Tally uses the camera to read your cards and add up the score. Photos never leave your phone.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Card Tally finds games at your table so friends can score on their own phones. Scores stay in the room.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -300,7 +309,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.threehippies.cardtally;
+				PRODUCT_BUNDLE_IDENTIFIER = com.threehippies.cardtally.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
 			name = Release;
@@ -374,6 +383,10 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		CA7D00000000000000000002 /* CardTallyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CardTallyCore;
+		};
+		CA7D00000000000000000021 /* CardTallyCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = CardTallyCore;
 		};

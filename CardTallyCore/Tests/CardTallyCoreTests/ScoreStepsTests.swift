@@ -8,7 +8,7 @@ import Testing
         #expect(ScoreBreakdown.steps(for: [.number(5), .half, .minus(4)], deck: .vengeance)
             == ["5 ÷ 2 = 2 (rounded down)", "2 − 4 = 0 (can't go below 0)"])
         #expect(ScoreBreakdown.steps(for: [.theZero, .number(5)], deck: .vengeance) == ["The Zero: cards score 0"])
-        #expect(ScoreBreakdown.steps(for: (0...6).map(Card.number), deck: .original).last == "Flip 7 bonus: 21 + 15 = 36")
+        #expect(ScoreBreakdown.steps(for: (0...6).map(Card.number), deck: .original).last == "Seven card bonus: 21 + 15 = 36")
     }
 
     /// The working shown to players must always end on the score that is saved.

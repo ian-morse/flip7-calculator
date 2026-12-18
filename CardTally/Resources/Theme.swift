@@ -13,8 +13,8 @@ extension Color {
 extension Deck {
     var title: String {
         switch self {
-        case .original: "Original"
-        case .vengeance: "With a Vengeance"
+        case .original: "Reward Deck"
+        case .vengeance: "Penalty Deck"
         }
     }
 

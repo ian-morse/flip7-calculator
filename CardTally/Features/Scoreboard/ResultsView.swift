@@ -4,7 +4,8 @@ import SwiftUI
 struct ResultsView: View {
     @Environment(\.dismiss) private var dismiss
     let game: Game
-    let onPlayAgain: () -> Void
+    /// Nil on a guest's phone, where only the owner can start a new game.
+    let onPlayAgain: (() -> Void)?
 
     private var standings: [(player: Player, total: Int)] {
         game.players.map { (player: $0, total: game.total(for: $0.id)) }.sorted { $0.total > $1.total }
@@ -52,11 +53,13 @@ struct ResultsView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
-                Button(action: onPlayAgain) {
-                    Label("Play Again", systemImage: "arrow.counterclockwise").bigButtonLabel()
+                if let onPlayAgain {
+                    Button(action: onPlayAgain) {
+                        Label("Play Again", systemImage: "arrow.counterclockwise").bigButtonLabel()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding()
                 }
-                .buttonStyle(.borderedProminent)
-                .padding()
             }
         }
     }

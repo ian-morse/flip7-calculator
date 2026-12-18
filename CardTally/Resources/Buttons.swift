@@ -18,3 +18,24 @@ struct ButtonRow<Content: View>: View {
         }
     }
 }
+
+/// A list row with something at each end, stacked when the text size makes them too wide to sit side by side.
+struct SplitRow<Leading: View, Trailing: View>: View {
+    @ViewBuilder let leading: Leading
+    @ViewBuilder let trailing: Trailing
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                leading
+                Spacer()
+                trailing
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                leading
+                trailing
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
