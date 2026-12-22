@@ -99,4 +99,23 @@ import Testing
         interpreter.symbolShapes = [(CGPoint(x: 200, y: 200), .multiply), (CGPoint(x: 202, y: 200), .add)]
         #expect(cards(interpreter, [text("+2", x: 200, y: 200, height: 100)]) == [.plus(2)])
     }
+
+    @Test func aModifierIsSettledOnlyWhenEveryReadingAgrees() {
+        let area = CGRect(x: 0, y: 0, width: 200, height: 300)
+        func readings(_ numerals: [String], _ smallPrint: [String]) -> [TextFragment] {
+            numerals.map { text($0, x: 100, y: 100, height: 80) }
+                + smallPrint.map { text("\($0) THE SUM OF YOUR NUMBER CARDS", x: 100, y: 250) }
+        }
+        #expect(original.isSettled(area, by: readings(["+4", "+4"], ["+4", "+4"])))
+        #expect(vengeance.isSettled(area, by: readings(["-10", "-10"], ["-10", "-10"])))
+        // Not enough readings, or one that disagrees.
+        #expect(!original.isSettled(area, by: readings(["+4"], ["+4", "+4"])))
+        #expect(!original.isSettled(area, by: readings(["+4", "+4"], ["+4"])))
+        #expect(!original.isSettled(area, by: readings(["+4", "+4", "+8"], ["+4", "+4"])))
+        #expect(!original.isSettled(area, by: readings(["+4", "+4"], ["+4", "+6"])))
+        // The symbol before a 2 is easily misread, even when every reading agrees.
+        #expect(!original.isSettled(area, by: readings(["+2", "+2", "+2"], ["+2", "+2"])))
+        // Another card's readings don't count.
+        #expect(!original.isSettled(area.offsetBy(dx: 500, dy: 0), by: readings(["+4", "+4"], ["+4", "+4"])))
+    }
 }

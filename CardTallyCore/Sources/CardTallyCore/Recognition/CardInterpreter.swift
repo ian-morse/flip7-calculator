@@ -184,6 +184,18 @@ struct CardInterpreter {
         return ModifierReading(value: value, op: op(for: symbol, value: value), weight: symbol.isEmpty ? 0.75 : 1.5)
     }
 
+    /// Whether every reading in a single card's patch already agrees, so that more zooming in has nothing to settle.
+    ///
+    /// A 2 is never settled: "x2", "+2", "÷2" and "-2" are confused with each other, so it always gets every look.
+    func isSettled(_ area: CGRect, by fragments: [TextFragment]) -> Bool {
+        let inside = fragments.filter { area.contains($0.center) }
+        let numerals = inside.compactMap { numeralReading($0.text)?.value }
+        let smallPrint = inside.compactMap { smallPrintReading($0.text)?.value }
+        // The numeral and the small print must back each other up, each read more than once.
+        guard numerals.count >= 2, smallPrint.count >= 2, let value = numerals.first, value != 2 else { return false }
+        return (numerals + smallPrint).allSatisfy { $0 == value }
+    }
+
     /// Reads the small print, "+4 THE SUM OF YOUR NUMBER CARDS".
     func smallPrintReading(_ text: String) -> ModifierReading? {
         let tokens = text.uppercased().split(separator: " ").map(String.init)

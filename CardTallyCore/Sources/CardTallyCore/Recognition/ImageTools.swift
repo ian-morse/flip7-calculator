@@ -1,3 +1,4 @@
+import Accelerate
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -35,10 +36,22 @@ public enum ImageTools {
 
     private static func isolate(_ channel: Channel, in context: CGContext) {
         guard let data = context.data else { return }
+        // Accelerate rather than a loop over the pixels, which is very slow in debug builds.
+        var buffer = vImage_Buffer(
+            data: data, height: vImagePixelCount(context.height), width: vImagePixelCount(context.width),
+            rowBytes: context.bytesPerRow
+        )
+        // Copy the channel over the other colours, leaving alpha alone.
+        let source = UInt8(channel.rawValue)
+        vImagePermuteChannels_ARGB8888(&buffer, &buffer, [source, source, source, 3], vImage_Flags(kvImageNoFlags))
+
         let count = context.width * context.height
-        let bytes = data.bindMemory(to: UInt8.self, capacity: count * 4)
-        var histogram = [Int](repeating: 0, count: 256)
-        for i in 0..<count { histogram[Int(bytes[i * 4 + channel.rawValue])] += 1 }
+        var histograms = [vImagePixelCount](repeating: 0, count: 4 * 256)
+        histograms.withUnsafeMutableBufferPointer { all in
+            var channels = (0..<4).map { Optional(all.baseAddress! + $0 * 256) }
+            _ = vImageHistogramCalculation_ARGB8888(&buffer, &channels, vImage_Flags(kvImageNoFlags))
+        }
+        let histogram = histograms[..<256].map { Int($0) }
 
         // Ignore the darkest and lightest 2% so glare doesn't flatten the contrast.
         func level(_ order: some Sequence<Int>) -> Int {
@@ -50,11 +63,8 @@ public enum ImageTools {
             return 0
         }
         let low = level(0...255), high = max(low + 1, level((0...255).reversed()))
-        for i in 0..<count {
-            let value = (Int(bytes[i * 4 + channel.rawValue]) - low) * 255 / (high - low)
-            let clamped = UInt8(max(0, min(255, value)))
-            for offset in 0..<3 { bytes[i * 4 + offset] = clamped }
-        }
+        let stretched = (0...255).map { UInt8(max(0, min(255, ($0 - low) * 255 / (high - low)))) }
+        vImageTableLookUp_ARGB8888(&buffer, &buffer, stretched, stretched, stretched, nil, vImage_Flags(kvImageNoFlags))
     }
 }
 

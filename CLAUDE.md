@@ -64,6 +64,10 @@ set, since it depends on the Mac's network.
   card is flagged for review: this hasn't been checked against real photos yet.
 - `CardInterpreter` has no image access, so recognition rules can be unit tested with plain text fragments.
 - Anything below `CardRecognizer.reviewThreshold` must be shown to the player to check.
+- Text recognition passes take nearly all the time, and Vision gains only about 10% from running them side by side, so
+  speed comes from doing fewer. A + or - card whose first looks all agree skips the rest
+  (`CardInterpreter.isSettled`). A 2 always gets every look.
+- Avoid Swift loops over full-size pixels: they are many times slower in debug builds. Use Accelerate.
 - Measure before and after any change. Keep some photos aside that are never used for tuning.
 
 ## Conventions

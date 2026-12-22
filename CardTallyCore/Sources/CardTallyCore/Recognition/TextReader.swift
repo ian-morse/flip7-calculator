@@ -1,5 +1,7 @@
 import CoreGraphics
+import Foundation
 import ImageIO
+import Synchronization
 import Vision
 
 /// Runs Apple's on-device text recognition and reports results in the full photo's pixel coordinates.
@@ -11,10 +13,45 @@ enum TextReader {
 
         static let plain = Treatment()
         /// Several views of the same card, whose readings are then put to a vote.
+        /// The clearest comes first, as it may be the only one needed.
         static let modifierViews: [Treatment] = [nil, .green, .blue].flatMap { channel in
-            [500, 900].map { Treatment(channel: channel, size: $0) }
+            [900, 500].map { Treatment(channel: channel, size: $0) }
         }
     }
+
+    /// One look at the photo, or at part of it.
+    struct Pass {
+        var region: CGRect?
+        var treatment: Treatment = .plain
+        var orientation: CGImagePropertyOrientation = .up
+    }
+
+    /// Runs independent passes side by side, which is much faster than one after another.
+    /// Results are in the order of `passes`, whichever finishes first, as the interpreter depends on it.
+    /// Blocks until all are done, so call it off the main thread.
+    static func readAll(_ image: CGImage, _ passes: [Pass]) throws -> [[TextFragment]] {
+        // A few at a time: each pass holds its own copy of the pixels, and more gain little.
+        let workers = min(maxConcurrentPasses, passes.count)
+        let next = Mutex(0)
+        let results = Mutex([Result<[TextFragment], any Error>?](repeating: nil, count: passes.count))
+        DispatchQueue.concurrentPerform(iterations: workers) { _ in
+            while true {
+                let i = next.withLock { value in
+                    defer { value += 1 }
+                    return value
+                }
+                guard i < passes.count else { return }
+                let pass = passes[i]
+                let result = autoreleasepool {
+                    Result { try read(image, region: pass.region, treatment: pass.treatment, orientation: pass.orientation) }
+                }
+                results.withLock { $0[i] = result }
+            }
+        }
+        return try results.withLock { $0 }.map { try $0!.get() }
+    }
+
+    private static let maxConcurrentPasses = 4
 
     static func read(
         _ image: CGImage,

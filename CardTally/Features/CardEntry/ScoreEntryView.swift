@@ -7,6 +7,8 @@ struct ScoreEntryView: View {
     @Environment(ShareGuest.self) private var guest
     @Environment(\.dismiss) private var dismiss
     let gameID: UUID
+    /// Opened with the camera button, so moving on to the next player opens the camera too.
+    private let scansEachPlayer: Bool
 
     @State private var target: ScoreTarget
     @State private var draft = ScoreDraft()
@@ -23,6 +25,7 @@ struct ScoreEntryView: View {
 
     init(gameID: UUID, target: ScoreTarget) {
         self.gameID = gameID
+        scansEachPlayer = target.opensCamera
         _target = State(initialValue: target)
     }
 
@@ -301,7 +304,7 @@ struct ScoreEntryView: View {
         if let next {
             target = ScoreTarget(playerID: next.id, round: target.round)
             draft = ScoreDraft()
-            isScanning = true
+            isScanning = scansEachPlayer
         } else {
             dismiss()
         }

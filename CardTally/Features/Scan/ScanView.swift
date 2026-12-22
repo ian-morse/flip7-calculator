@@ -162,11 +162,14 @@ struct ScanView: View {
         do {
             // Keep showing the live picture until the photo is in hand.
             guard let data = try await load() else { phase = .nothingFound; return }
-            photo = UIImage(data: data)
-            phase = .reading
-            let result = try await Self.recognize(data, deck: deck)
+            // Decode once, off the main thread, for both the screen and the recognizer.
+            guard let image = await Self.decode(data) else { phase = .nothingFound; return }
             guard !Task.isCancelled else { return }
-            guard let result, !result.cards.isEmpty || result.unreadableCount > 0 else {
+            photo = UIImage(cgImage: image)
+            phase = .reading
+            let result = try await Self.recognize(image, deck: deck)
+            guard !Task.isCancelled else { return }
+            guard !result.cards.isEmpty || result.unreadableCount > 0 else {
                 phase = .nothingFound
                 return
             }
@@ -178,8 +181,12 @@ struct ScanView: View {
     }
 
     @concurrent
-    private static func recognize(_ data: Data, deck: Deck) async throws -> CardRecognizer.Result? {
-        guard let image = ImageTools.uprightImage(from: data) else { return nil }
-        return try CardRecognizer(deck: deck).recognize(image)
+    private static func decode(_ data: Data) async -> CGImage? {
+        ImageTools.uprightImage(from: data)
+    }
+
+    @concurrent
+    private static func recognize(_ image: CGImage, deck: Deck) async throws -> CardRecognizer.Result {
+        try CardRecognizer(deck: deck).recognize(image)
     }
 }

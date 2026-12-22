@@ -92,6 +92,41 @@ final class GameFlowTests: XCTestCase {
         XCTAssertTrue(cell("Ann, round 2, 13 points, total 13").waitForExistence(timeout: 5))
     }
 
+    /// Scoring from a cell in the grid moves on to the next player's score, not to the camera.
+    @MainActor func testNextPlayerAfterScoringByHand() {
+        startGame(["Ann", "Bo"])
+        cell("Ann, round 1, no score yet").tap()
+        enterScoreAndTapNext("Bo")
+        XCTAssertTrue(app.navigationBars["Bo, Round 1"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Choose a photo"].waitForExistence(timeout: 2))
+        for action in ["Scan Cards", "Add Cards by Hand", "Busted", "Type a Score"] {
+            XCTAssertTrue(app.buttons[action].isHittable, action)
+        }
+        snapshot("next-by-hand")
+    }
+
+    /// Scoring from the camera button opens the camera for the next player too.
+    @MainActor func testNextPlayerAfterTheCameraButton() {
+        startGame(["Ann", "Bo"])
+        app.buttons["Score Ann"].tap()
+        XCTAssertTrue(app.buttons["Choose a photo"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        enterScoreAndTapNext("Bo")
+        XCTAssertTrue(app.buttons["Choose a photo"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Bo, Round 1"].exists)
+    }
+
+    @MainActor private func enterScoreAndTapNext(_ next: String) {
+        let type = app.buttons["Type a Score"]
+        XCTAssertTrue(type.waitForExistence(timeout: 5))
+        type.tap()
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("12")
+        app.alerts.buttons["OK"].tap()
+        app.buttons["Save, Next: \(next)"].tap()
+    }
+
     @MainActor func testTieThenWinThenDelete() {
         startGame(["Ann", "Bo"])
         typeScore("Ann", round: 1, "205")
